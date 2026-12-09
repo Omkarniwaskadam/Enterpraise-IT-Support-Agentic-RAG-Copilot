@@ -3,85 +3,158 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{{ app_name }}</title>
+  <meta name="theme-color" content="#0b1020" />
+  <title>{{ app_name }} · Enterprise IT Copilot</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/css/style.css" />
 </head>
 <body>
-  <div class="shell">
-    <aside class="sidebar">
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
       <div>
-        <div class="brand-badge">FDE Project</div>
-        <h1>IT Support<br/>Agentic RAG</h1>
-        <p class="muted">Private company knowledge first. External web only when evidence is weak.</p>
+        <a class="brand" href="#" aria-label="Nexus IT Copilot home">
+          <span class="brand-mark"><span></span><span></span><span></span></span>
+          <span><strong>NEXUS</strong><small>IT SUPPORT COPILOT</small></span>
+        </a>
+
+        <button class="new-chat" id="newChat"><span>＋</span> New conversation <kbd>⌘ K</kbd></button>
+
+        <div class="nav-label">WORKSPACE</div>
+        <nav class="nav-list">
+          <a class="nav-item active" href="#" data-view="assistant"><span class="nav-icon">✳</span> AI Assistant <span class="nav-tag">LIVE</span></a>
+          <a class="nav-item" href="#" data-view="tickets"><span class="nav-icon">▤</span> Support tickets</a>
+          <a class="nav-item" href="#" data-view="knowledge"><span class="nav-icon">▧</span> Knowledge base</a>
+          <a class="nav-item" href="#" data-view="activity"><span class="nav-icon">⌁</span> Agent activity</a>
+        </nav>
+
+        <div class="nav-label recent-label">RECENT CONVERSATIONS</div>
+        <div class="recent-list" id="recentList">
+          <button class="recent-item selected"> <span class="recent-dot"></span> VPN connection issue</button>
+          <button class="recent-item"><span class="recent-dot"></span> Password reset policy</button>
+          <button class="recent-item"><span class="recent-dot"></span> Outlook sync troubleshooting</button>
+        </div>
       </div>
 
-      <div class="workflow-card">
-        <h3>LangGraph Workflow</h3>
-        <div class="flow-step">1. Route question</div>
-        <div class="flow-step">2. Retrieve private KB</div>
-        <div class="flow-step">3. Grade evidence</div>
-        <div class="flow-step">4. Web fallback if weak</div>
-        <div class="flow-step">5. Rewrite & retry</div>
-        <div class="flow-step">6. Grounded answer</div>
+      <div class="sidebar-bottom">
+        <div class="knowledge-status">
+          <div class="status-top"><span class="status-indicator"></span> Knowledge base connected</div>
+          <p>Private company sources are prioritized for grounded answers.</p>
+          <div class="kb-meter"><span></span></div>
+          <small>RAG SYSTEM <b>READY</b></small>
+        </div>
+        <button class="profile-button" type="button">
+          <span class="profile-avatar">IT</span>
+          <span class="profile-copy"><strong>IT Workspace</strong><small>Enterprise environment</small></span>
+          <span class="profile-more">···</span>
+        </button>
       </div>
-
-      <button id="openUpload" class="secondary-btn">+ Add Company Document</button>
     </aside>
 
-    <main class="main">
+    <main class="main-panel">
       <header class="topbar">
-        <div>
-          <span class="status-dot"></span>
-          <span>Enterprise Knowledge Copilot</span>
+        <div class="mobile-brand"><span class="brand-mark"><span></span><span></span><span></span></span><strong>NEXUS</strong></div>
+        <div class="breadcrumb"><span>Workspace</span><i>/</i><strong>AI Assistant</strong></div>
+        <div class="topbar-actions">
+          <span class="secure-label"><span>◆</span> Private & secure</span>
+          <button class="icon-button" id="openUpload" title="Add company document" aria-label="Add company document">＋</button>
+          <span class="user-mini">OM</span>
         </div>
-        <span class="pill">Agentic RAG</span>
       </header>
 
-      <section id="chat" class="chat-area">
-        <div class="message assistant">
-          <div class="avatar">AI</div>
-          <div class="bubble">
-            <strong>How can I help with IT support?</strong>
-            <p>Try: “How do I connect to the company VPN?” or ask a question that may require current external vendor information.</p>
+      <section class="conversation" id="chat" aria-live="polite">
+        <div class="welcome" id="welcome">
+          <div class="eyebrow"><span class="sparkle">✳</span> YOUR AI-POWERED IT TEAMMATE</div>
+          <h1>IT support, <span>without the wait.</span></h1>
+          <p class="welcome-copy">Describe what’s happening. I’ll investigate your issue, search company knowledge, and guide you to a resolution.</p>
+
+          <div class="capability-row">
+            <div class="capability"><span class="cap-icon purple">⌕</span><span><b>Understands</b><small>Natural language</small></span></div>
+            <div class="capability"><span class="cap-icon blue">⌘</span><span><b>Investigates</b><small>Agentic workflows</small></span></div>
+            <div class="capability"><span class="cap-icon green">✓</span><span><b>Grounded</b><small>Company knowledge</small></span></div>
+          </div>
+
+          <div class="suggestion-heading"><span>GET STARTED</span><small>Choose a common request</small></div>
+          <div class="suggestion-grid">
+            <button class="suggestion-card" data-prompt="I can't connect to the company VPN. Help me troubleshoot it."><span class="suggestion-icon violet">⌁</span><span><b>VPN & network</b><small>Connection and access issues</small></span><span class="suggestion-arrow">↗</span></button>
+            <button class="suggestion-card" data-prompt="What is the company password reset policy?"><span class="suggestion-icon blue">▣</span><span><b>Password & access</b><small>Accounts, permissions, MFA</small></span><span class="suggestion-arrow">↗</span></button>
+            <button class="suggestion-card" data-prompt="Microsoft Teams is not working correctly. Help me diagnose the issue."><span class="suggestion-icon orange">▤</span><span><b>Software support</b><small>Teams, Outlook and apps</small></span><span class="suggestion-arrow">↗</span></button>
+            <button class="suggestion-card" data-prompt="My laptop is running slowly. What should I check first?"><span class="suggestion-icon green">▱</span><span><b>Device & hardware</b><small>Laptop and peripheral issues</small></span><span class="suggestion-arrow">↗</span></button>
           </div>
         </div>
       </section>
 
-      <section class="composer-wrap">
-        <div class="examples">
-          <button class="example">How do I connect to the company VPN?</button>
-          <button class="example">What is our password reset policy?</button>
-          <button class="example">What is the latest Microsoft Teams outage guidance?</button>
+      <section class="composer-area">
+        <div class="composer-shell">
+          <form id="chatForm" class="composer">
+            <textarea id="question" rows="1" placeholder="Tell me what’s wrong with your IT…" aria-label="Your IT support question" required></textarea>
+            <div class="composer-bottom">
+              <div class="composer-tools">
+                <button type="button" class="tool-button" id="attachHint" title="Add a company document">＋ <span>Add context</span></button>
+                <span class="composer-hint">Company knowledge is searched first</span>
+              </div>
+              <button type="submit" class="send-button" id="sendButton"><span>Ask Nexus</span><b>↑</b></button>
+            </div>
+          </form>
         </div>
-        <form id="chatForm" class="composer">
-          <textarea id="question" rows="2" placeholder="Ask an IT support question..." required></textarea>
-          <button type="submit" class="send-btn">Ask Agent</button>
-        </form>
+        <p class="disclaimer">AI can make mistakes. Verify critical changes before applying them.</p>
       </section>
     </main>
 
-    <aside class="trace-panel">
-      <h2>Agent Trace</h2>
-      <p class="muted">Watch LangGraph decisions while the request runs.</p>
-      <div id="trace" class="trace-list"><div class="empty">No request yet.</div></div>
-      <div class="source-box">
-        <span>Final Source</span>
-        <strong id="sourceUsed">—</strong>
+    <aside class="inspector" id="inspector">
+      <div class="inspector-header">
+        <div><div class="panel-kicker">LIVE WORKSPACE</div><h2>Agent activity</h2></div>
+        <span class="live-pill"><i></i> LIVE</span>
       </div>
+      <div class="agent-card">
+        <div class="agent-orb"><span>✳</span></div>
+        <div><strong>Nexus AI Agent</strong><small id="agentStatus">Ready to assist</small></div>
+        <span class="ready-dot"></span>
+      </div>
+
+      <div class="section-title"><span>EXECUTION FLOW</span><span class="flow-count" id="flowCount">0 / 6</span></div>
+      <div class="execution-list" id="trace">
+        <div class="flow-step idle"><span class="step-icon">1</span><div><b>Understand request</b><small>Classify the IT issue</small></div><span class="step-state">Waiting</span></div>
+        <div class="flow-step idle"><span class="step-icon">2</span><div><b>Retrieve knowledge</b><small>Search internal sources</small></div><span class="step-state">Waiting</span></div>
+        <div class="flow-step idle"><span class="step-icon">3</span><div><b>Evaluate evidence</b><small>Check answer relevance</small></div><span class="step-state">Waiting</span></div>
+        <div class="flow-step idle"><span class="step-icon">4</span><div><b>External fallback</b><small>Use web if needed</small></div><span class="step-state">Waiting</span></div>
+        <div class="flow-step idle"><span class="step-icon">5</span><div><b>Refine response</b><small>Retry weak retrieval</small></div><span class="step-state">Waiting</span></div>
+        <div class="flow-step idle"><span class="step-icon">6</span><div><b>Deliver solution</b><small>Grounded response</small></div><span class="step-state">Waiting</span></div>
+      </div>
+
+      <div class="inspector-divider"></div>
+      <div class="section-title"><span>ANSWER INTELLIGENCE</span></div>
+      <div class="source-card">
+        <div class="source-icon">◈</div>
+        <div><small>FINAL SOURCE</small><strong id="sourceUsed">Not started</strong></div>
+      </div>
+      <div class="source-card subtle-card">
+        <div class="source-icon">⌑</div>
+        <div><small>RETRIEVAL STATUS</small><strong id="retrievalStatus">Waiting for a question</strong></div>
+      </div>
+      <div class="trust-note"><span>✓</span><p><b>Evidence-led responses</b><br>Answers can include citations from your company documents.</p></div>
+
+      <div class="inspector-footer"><span class="status-indicator"></span> All systems operational <span class="version">v1.0</span></div>
     </aside>
   </div>
 
-  <div id="uploadModal" class="modal hidden">
+  <div id="uploadModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="uploadTitle">
+    <div class="modal-backdrop" id="modalBackdrop"></div>
     <div class="modal-card">
-      <div class="modal-head"><h2>Ingest Company Document</h2><button id="closeUpload">×</button></div>
-      <p class="muted">Upload PDF, TXT, Markdown, or DOCX. The document is chunked, embedded, and indexed into Pinecone.</p>
-      <input id="adminKey" type="password" placeholder="Admin API key" />
-      <input id="fileInput" type="file" accept=".pdf,.txt,.md,.docx" />
-      <button id="uploadBtn" class="send-btn full">Index Document</button>
-      <div id="uploadStatus" class="upload-status"></div>
+      <div class="modal-top"><div class="modal-symbol">＋</div><button type="button" class="close-button" id="closeUpload" aria-label="Close">×</button></div>
+      <div class="modal-eyebrow">KNOWLEDGE MANAGEMENT</div>
+      <h2 id="uploadTitle">Add company knowledge</h2>
+      <p>Upload an internal guide or policy. Nexus will index it so the agent can retrieve relevant information in future answers.</p>
+      <label class="field-label" for="adminKey">Admin API key</label>
+      <input id="adminKey" class="text-field" type="password" placeholder="Enter your admin key" autocomplete="off" />
+      <label class="field-label" for="fileInput">Choose a document</label>
+      <label class="file-drop" for="fileInput"><span class="file-symbol">⇧</span><b>Click to browse files</b><small>PDF, TXT, Markdown or DOCX</small><input id="fileInput" type="file" accept=".pdf,.txt,.md,.docx" /></label>
+      <button id="uploadBtn" class="modal-submit" type="button">Index document <span>→</span></button>
+      <div id="uploadStatus" class="upload-status" role="status"></div>
+      <div class="privacy-foot">⌑ Documents are added to your private company knowledge base.</div>
     </div>
   </div>
-
   <script src="/static/js/app.js"></script>
 </body>
 </html>
