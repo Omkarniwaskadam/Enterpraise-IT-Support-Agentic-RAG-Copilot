@@ -27,3 +27,4 @@ class AgentState(TypedDict):
     source_used: str
     retry_count: int
     citations: list[dict]
+    trace: list[str]

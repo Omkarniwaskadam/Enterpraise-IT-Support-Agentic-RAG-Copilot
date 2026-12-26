@@ -6,7 +6,16 @@ from app.rag.vectorstore import add_documents
 settings = get_settings()
 
 folder = Path(settings.sample_kb_dir)
-files = [p for p in folder.iterdir() if p.is_file()]
+if not folder.exists():
+    raise SystemExit(f"Sample knowledge directory not found: {folder}")
+
+files = [
+    p
+    for p in folder.iterdir()
+    if p.is_file() and p.suffix.lower() in {".pdf", ".txt", ".md", ".docx"}
+]
+if not files:
+    raise SystemExit(f"No supported sample documents found in: {folder}")
 
 all_docs = []
 

@@ -1150,6 +1150,154 @@ button {
   font-size: 9px;
 }
 
+.hidden {
+  display: none !important;
+}
+
+.workspace-view {
+  flex: 1;
+  overflow-y: auto;
+  padding: 36px 35px;
+}
+
+.panel-page {
+  max-width: 820px;
+  margin: 0 auto;
+}
+
+.panel-page-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  padding-bottom: 18px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.panel-page-head h2 {
+  margin: 0 0 6px;
+  font-size: 22px;
+}
+
+.panel-page-head p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.panel-page-head code {
+  background: var(--surface-hover);
+  padding: 2px 5px;
+  border-radius: 4px;
+  font-size: 11px;
+}
+
+.primary-action,
+.secondary-action {
+  border-radius: 7px;
+  padding: 8px 13px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.primary-action {
+  background: #171717;
+  color: #fff;
+  border: none;
+}
+
+.secondary-action {
+  background: #fff;
+  color: #222;
+  border: 1px solid var(--border);
+}
+
+.data-list {
+  display: grid;
+  gap: 10px;
+}
+
+.data-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: #fff;
+}
+
+.data-row strong {
+  display: block;
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+
+.data-row small {
+  display: block;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.trace-inline {
+  margin: 8px 0 0;
+  font-size: 10px;
+  color: #475569;
+  line-height: 1.5;
+}
+
+.pill-badge {
+  flex: 0 0 auto;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 600;
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+.pill-badge.source-direct {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.pill-badge.source-private_kb {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.pill-badge.source-web_search {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.pill-badge.source-insufficient_evidence {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.empty-card {
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.muted-line {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.error-line {
+  font-size: 12px;
+  color: #b91c1c;
+}
+
 /* MOBILE */
 
 .mobile-brand {

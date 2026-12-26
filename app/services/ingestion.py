@@ -13,14 +13,19 @@ SUPPORTED = {".pdf", ".txt", ".md", ".docx"}
 def load_file(path: Path) -> list[Document]:
     suffix = path.suffix.lower()
     if suffix == ".pdf":
-        return PyPDFLoader(str(path)).load()
-    if suffix in {".txt", ".md"}:
-        return TextLoader(str(path), encoding="utf-8").load()
-    if suffix == ".docx":
+        docs = PyPDFLoader(str(path)).load()
+    elif suffix in {".txt", ".md"}:
+        docs = TextLoader(str(path), encoding="utf-8").load()
+    elif suffix == ".docx":
         doc = DocxDocument(str(path))
         text = "\n".join(p.text for p in doc.paragraphs if p.text.strip())
-        return [Document(page_content=text, metadata={"source": str(path)})]
-    raise ValueError(f"Unsupported file type: {suffix}")
+        docs = [Document(page_content=text, metadata={"source": str(path)})]
+    else:
+        raise ValueError(f"Unsupported file type: {suffix}")
+
+    for document in docs:
+        document.metadata.setdefault("source", str(path))
+    return docs
 
 
 

@@ -8,6 +8,9 @@
   const $ = (id) => document.getElementById(id);
 
   const chat = $("chat");
+  const workspaceView = $("workspaceView");
+  const composerArea = $("composerArea");
+  const breadcrumbCurrent = $("breadcrumbCurrent");
   const form = $("chatForm");
   const question = $("question");
   const trace = $("trace");
@@ -157,14 +160,51 @@
   // AGENT EXECUTION TRACE
   // ==========================================
 
+  function mapTraceToSteps(backendTrace) {
+    const stepDetails = workflowSteps.map((step) => ({
+      title: step[0],
+      detail: step[1],
+      state: "idle"
+    }));
+
+    for (const raw of backendTrace) {
+      const line = String(raw || "");
+      const lower = line.toLowerCase();
+
+      if (lower.startsWith("router")) {
+        stepDetails[0].state = "done";
+        stepDetails[0].detail = line;
+      } else if (lower.startsWith("private kb retrieval")) {
+        stepDetails[1].state = "done";
+        stepDetails[1].detail = line;
+      } else if (lower.startsWith("kb evidence grade")) {
+        stepDetails[2].state = "done";
+        stepDetails[2].detail = line;
+      } else if (lower.startsWith("web fallback") || lower.startsWith("web evidence grade")) {
+        stepDetails[3].state = "done";
+        stepDetails[3].detail = line;
+      } else if (lower.startsWith("query rewrite")) {
+        stepDetails[4].state = "done";
+        stepDetails[4].detail = line;
+      } else if (
+        lower.startsWith("answer generation") ||
+        lower.startsWith("direct response") ||
+        lower.startsWith("stopped")
+      ) {
+        stepDetails[5].state = "done";
+        stepDetails[5].detail = line;
+      }
+    }
+
+    return stepDetails;
+  }
+
   function renderTrace(items = [], status = "idle") {
     if (!trace) return;
 
     const backendTrace = Array.isArray(items) ? items : [];
-
     const normalized = backendTrace.map((item) => {
       if (typeof item === "string") return item;
-
       try {
         return JSON.stringify(item);
       } catch {
@@ -172,61 +212,36 @@
       }
     });
 
-    let completed = 0;
-    let activeIndex = -1;
+    const mapped = status === "complete"
+      ? mapTraceToSteps(normalized)
+      : workflowSteps.map((step, index) => ({
+          title: step[0],
+          detail: step[1],
+          state: status === "running" && index === 0 ? "active" : "idle"
+        }));
 
-    if (status === "running") {
-      activeIndex = 0;
-    }
-
-    if (status === "complete" && normalized.length > 0) {
-      completed = Math.min(
-        normalized.length,
-        workflowSteps.length
-      );
-    }
-
-    trace.innerHTML = workflowSteps.map((step, index) => {
-
-      let state = "idle";
-
-      if (index < completed) {
-        state = "done";
-      } else if (index === activeIndex && status === "running") {
-        state = "active";
-      }
-
+    trace.innerHTML = mapped.map((step, index) => {
       const stateText = {
         done: "Done",
         active: "Running",
-        idle: "Waiting"
+        idle: "Waiting",
+        skipped: "Skipped"
       };
-
-      const icon = state === "done"
-        ? "✓"
-        : index + 1;
+      const icon = step.state === "done" ? "✓" : index + 1;
 
       return `
-        <div class="flow-step ${state}">
-
+        <div class="flow-step ${step.state}">
           <span class="step-icon">${icon}</span>
-
           <div>
-            <b>${escapeHtml(step[0])}</b>
-            <small>${escapeHtml(step[1])}</small>
+            <b>${escapeHtml(step.title)}</b>
+            <small>${escapeHtml(step.detail)}</small>
           </div>
-
-          <span class="step-state">
-            ${stateText[state]}
-          </span>
-
+          <span class="step-state">${stateText[step.state] || "Waiting"}</span>
         </div>
       `;
-
     }).join("");
 
-    const count = trace.querySelectorAll(".flow-step.done").length;
-
+    const count = mapped.filter((s) => s.state === "done").length;
     if (flowCount) {
       flowCount.textContent = `${count} / ${workflowSteps.length}`;
     }
@@ -270,7 +285,7 @@
   // RECENT CONVERSATIONS
   // ==========================================
 
-  function updateRecent(title) {
+  function updateRecent(title, fullPrompt = title) {
     const recentList = $("recentList");
 
     if (!recentList) return;
@@ -279,6 +294,7 @@
 
     item.type = "button";
     item.className = "recent-item selected";
+    item.dataset.prompt = fullPrompt;
 
     item.innerHTML = `
       <span class="recent-dot"></span>
@@ -355,12 +371,13 @@
     updateRecent(
       title.length > 34
         ? title.substring(0, 34) + "..."
-        : title
+        : title,
+      prompt
     );
 
     try {
 
-      // Connect to existing Flask backend
+      // Connect to FastAPI backend
       const response = await fetch("/api/chat", {
         method: "POST",
 
@@ -539,6 +556,12 @@ Please check that your backend server is running and try again.`
       closeModal();
     }
 
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+      event.preventDefault();
+      switchView("assistant");
+      $("newChat")?.click();
+    }
+
   });
 
   // ==========================================
@@ -653,6 +676,11 @@ Please check that your backend server is running and try again.`
         label.textContent = "Click to browse files";
       }
 
+      loadHealth();
+      if (currentView === "knowledge") {
+        loadKnowledgeView();
+      }
+
     } catch (error) {
 
       status.textContent =
@@ -714,43 +742,228 @@ Please check that your backend server is running and try again.`
   });
 
   // ==========================================
-  // SIDEBAR NAVIGATION
+  // SIDEBAR NAVIGATION & LIVE VIEWS
   // ==========================================
 
-  document.querySelectorAll(".nav-item")
-    .forEach((item) => {
+  let currentView = "assistant";
 
-      item.addEventListener("click", (event) => {
+  function formatBytes(bytes = 0) {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  }
 
-        event.preventDefault();
+  function formatTimestamp(iso = "") {
+    if (!iso) return "";
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return iso;
+    return date.toLocaleString();
+  }
 
-        document.querySelectorAll(".nav-item")
-          .forEach((nav) => {
-            nav.classList.remove("active");
-          });
+  async function loadHealth() {
+    const kbStatusText = $("kbStatusText");
+    const kbStatusBadge = $("kbStatusBadge");
+    const footerStatus = $("footerStatus");
+    const kbStatusDot = $("kbStatusDot");
+    const footerDot = $("footerDot");
+    const kbMeterBar = $("kbMeterBar");
 
-        item.classList.add("active");
+    try {
+      const response = await fetch("/api/health");
+      const data = await parseResponse(response);
+      if (!response.ok) throw new Error("Health check failed");
 
-        if (item.dataset.view !== "assistant") {
+      const count = data.kb_file_count ?? 0;
+      const ready = Boolean(data.services?.pinecone_configured);
 
-          addMessage(
-            "assistant",
-            `${item.textContent.trim()} is a workspace section.
+      if (kbStatusText) {
+        kbStatusText.textContent = ready
+          ? `Knowledge base ready (${count} files)`
+          : "Pinecone API key missing";
+      }
+      if (kbStatusBadge) {
+        kbStatusBadge.textContent = ready ? "READY" : "CHECK CONFIG";
+      }
+      if (footerStatus) {
+        footerStatus.textContent = `All systems operational · ${data.models?.ollama || "ollama"} + ${data.models?.groq || "groq"}`;
+      }
+      if (kbMeterBar) {
+        kbMeterBar.style.width = ready ? "100%" : "35%";
+      }
+    } catch {
+      if (kbStatusText) kbStatusText.textContent = "Backend unreachable";
+      if (kbStatusBadge) kbStatusBadge.textContent = "OFFLINE";
+      if (footerStatus) footerStatus.textContent = "Server offline";
+      if (kbStatusDot) kbStatusDot.style.background = "#ef4444";
+      if (footerDot) footerDot.style.background = "#ef4444";
+      if (kbMeterBar) kbMeterBar.style.width = "10%";
+    }
+  }
 
-This section needs its own backend route or API integration before it can display live data.`
-          );
+  async function loadKnowledgeView() {
+    if (!workspaceView) return;
+    workspaceView.innerHTML = `<div class="panel-page"><p class="muted-line">Loading knowledge base…</p></div>`;
+    try {
+      const response = await fetch("/api/kb");
+      const data = await parseResponse(response);
+      if (!response.ok) throw new Error(data.detail || "Failed to load KB");
 
-        }
+      const rows = (data.files || []).map((f) => `
+        <div class="data-row">
+          <div>
+            <strong>${escapeHtml(f.name)}</strong>
+            <small>${escapeHtml(f.source)} · ${formatBytes(f.size_bytes)} · Updated ${escapeHtml(formatTimestamp(f.modified_at))}</small>
+          </div>
+          <span class="pill-badge">${escapeHtml(f.extension.replace(".", "").toUpperCase())}</span>
+        </div>
+      `).join("");
 
-      });
+      workspaceView.innerHTML = `
+        <div class="panel-page">
+          <div class="panel-page-head">
+            <div>
+              <h2>Knowledge base</h2>
+              <p>Index: <code>${escapeHtml(data.index_name || "")}</code> · Namespace: <code>${escapeHtml(data.namespace || "")}</code></p>
+            </div>
+            <button type="button" class="primary-action" id="kbUploadTrigger">＋ Add document</button>
+          </div>
+          <div class="data-list">
+            ${rows || `<p class="muted-line">No documents found yet. Upload a PDF, TXT, MD, or DOCX file to index it.</p>`}
+          </div>
+        </div>
+      `;
 
+      $("kbUploadTrigger")?.addEventListener("click", openModal);
+    } catch (error) {
+      workspaceView.innerHTML = `<div class="panel-page"><p class="error-line">Could not load knowledge base: ${escapeHtml(error.message)}</p></div>`;
+    }
+  }
+
+  async function loadActivityView() {
+    if (!workspaceView) return;
+    workspaceView.innerHTML = `<div class="panel-page"><p class="muted-line">Loading agent activity…</p></div>`;
+    try {
+      const response = await fetch("/api/audit?limit=30");
+      const data = await parseResponse(response);
+      if (!response.ok) throw new Error(data.detail || "Failed to load audit log");
+
+      const rows = (data.items || []).map((item) => {
+        const traceText = Array.isArray(item.trace) ? item.trace.join(" → ") : "";
+        return `
+          <div class="data-row audit-row">
+            <div>
+              <strong>${escapeHtml(item.question)}</strong>
+              <small>${escapeHtml(formatTimestamp(item.created_at))}</small>
+              ${traceText ? `<p class="trace-inline">${escapeHtml(traceText)}</p>` : ""}
+            </div>
+            <span class="pill-badge source-${escapeHtml(item.source_used)}">${escapeHtml(item.source_used)}</span>
+          </div>
+        `;
+      }).join("");
+
+      workspaceView.innerHTML = `
+        <div class="panel-page">
+          <div class="panel-page-head">
+            <div>
+              <h2>Agent activity</h2>
+              <p>Recent audited queries from SQLite (${data.count || 0} shown).</p>
+            </div>
+            <button type="button" class="secondary-action" id="refreshAuditBtn">↻ Refresh</button>
+          </div>
+          <div class="data-list">
+            ${rows || `<p class="muted-line">No audited queries yet. Ask a question in AI Assistant to see live traces.</p>`}
+          </div>
+        </div>
+      `;
+
+      $("refreshAuditBtn")?.addEventListener("click", loadActivityView);
+    } catch (error) {
+      workspaceView.innerHTML = `<div class="panel-page"><p class="error-line">Could not load audit log: ${escapeHtml(error.message)}</p></div>`;
+    }
+  }
+
+  function loadTicketsView() {
+    if (!workspaceView) return;
+    workspaceView.innerHTML = `
+      <div class="panel-page">
+        <div class="panel-page-head">
+          <div>
+            <h2>Support tickets</h2>
+            <p>External ticketing integration (ServiceNow / Jira) is not connected in this local build.</p>
+          </div>
+          <button type="button" class="primary-action" id="backToChatBtn">Back to AI Assistant</button>
+        </div>
+        <div class="empty-card">
+          <strong>Need to escalate an issue?</strong>
+          <p>Use AI Assistant to troubleshoot first. When evidence is insufficient, the agent recommends contacting the IT Service Desk with your error screenshot and priority (P1–P4).</p>
+        </div>
+      </div>
+    `;
+    $("backToChatBtn")?.addEventListener("click", () => switchView("assistant"));
+  }
+
+  function switchView(view) {
+    currentView = view;
+
+    document.querySelectorAll(".nav-item").forEach((nav) => {
+      nav.classList.toggle("active", nav.dataset.view === view);
     });
+
+    const labels = {
+      assistant: "AI Assistant",
+      tickets: "Support tickets",
+      knowledge: "Knowledge base",
+      activity: "Agent activity"
+    };
+    if (breadcrumbCurrent) {
+      breadcrumbCurrent.textContent = labels[view] || "AI Assistant";
+    }
+
+    if (view === "assistant") {
+      chat.classList.remove("hidden");
+      composerArea?.classList.remove("hidden");
+      workspaceView?.classList.add("hidden");
+      question.focus();
+      return;
+    }
+
+    chat.classList.add("hidden");
+    composerArea?.classList.add("hidden");
+    workspaceView?.classList.remove("hidden");
+
+    if (view === "knowledge") loadKnowledgeView();
+    else if (view === "activity") loadActivityView();
+    else if (view === "tickets") loadTicketsView();
+  }
+
+  document.querySelectorAll(".nav-item").forEach((item) => {
+    item.addEventListener("click", (event) => {
+      event.preventDefault();
+      switchView(item.dataset.view || "assistant");
+    });
+  });
+
+  $("recentList")?.addEventListener("click", (event) => {
+    const item = event.target.closest(".recent-item");
+    if (!item) return;
+    const promptText = item.dataset.prompt || item.textContent.trim();
+    switchView("assistant");
+    question.value = promptText;
+    autoResize();
+    question.focus();
+  });
+
+  // Update New Conversation button to also switch back to Assistant view
+  $("newChat")?.addEventListener("click", () => {
+    switchView("assistant");
+  });
 
   // ==========================================
   // INITIALIZE APPLICATION
   // ==========================================
 
   renderTrace([], "idle");
+  loadHealth();
 
   if (sourceUsed) {
     sourceUsed.textContent = "Not started";

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0b1020" />
+  <meta name="theme-color" content="#ffffff" />
   <title>{{ app_name }} · Enterprise IT Copilot</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -39,10 +39,10 @@
 
       <div class="sidebar-bottom">
         <div class="knowledge-status">
-          <div class="status-top"><span class="status-indicator"></span> Knowledge base connected</div>
-          <p>Private company sources are prioritized for grounded answers.</p>
-          <div class="kb-meter"><span></span></div>
-          <small>RAG SYSTEM <b>READY</b></small>
+          <div class="status-top"><span class="status-indicator" id="kbStatusDot"></span> <span id="kbStatusText">Checking knowledge base…</span></div>
+          <p id="kbStatusSub">Private company sources are prioritized for grounded answers.</p>
+          <div class="kb-meter"><span id="kbMeterBar"></span></div>
+          <small>RAG SYSTEM <b id="kbStatusBadge">CHECKING</b></small>
         </div>
         <button class="profile-button" type="button">
           <span class="profile-avatar">IT</span>
@@ -55,7 +55,7 @@
     <main class="main-panel">
       <header class="topbar">
         <div class="mobile-brand"><span class="brand-mark"><span></span><span></span><span></span></span><strong>NEXUS</strong></div>
-        <div class="breadcrumb"><span>Workspace</span><i>/</i><strong>AI Assistant</strong></div>
+        <div class="breadcrumb"><span>Workspace</span><i>/</i><strong id="breadcrumbCurrent">AI Assistant</strong></div>
         <div class="topbar-actions">
           <span class="secure-label"><span>◆</span> Private & secure</span>
           <button class="icon-button" id="openUpload" title="Add company document" aria-label="Add company document">＋</button>
@@ -85,7 +85,9 @@
         </div>
       </section>
 
-      <section class="composer-area">
+      <section class="workspace-view hidden" id="workspaceView" aria-live="polite"></section>
+
+      <section class="composer-area" id="composerArea">
         <div class="composer-shell">
           <form id="chatForm" class="composer">
             <textarea id="question" rows="1" placeholder="Tell me what’s wrong with your IT…" aria-label="Your IT support question" required></textarea>
@@ -135,7 +137,7 @@
       </div>
       <div class="trust-note"><span>✓</span><p><b>Evidence-led responses</b><br>Answers can include citations from your company documents.</p></div>
 
-      <div class="inspector-footer"><span class="status-indicator"></span> All systems operational <span class="version">v1.0</span></div>
+      <div class="inspector-footer"><span class="status-indicator" id="footerDot"></span> <span id="footerStatus">Checking system…</span> <span class="version">v1.0</span></div>
     </aside>
   </div>
 

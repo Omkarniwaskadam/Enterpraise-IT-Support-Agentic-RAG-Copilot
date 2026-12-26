@@ -54,11 +54,12 @@ def ensure_index():
             current_dimension = index_info.get("dimension")
 
         if current_dimension is not None and current_dimension != desired_dimension:
-            pc.delete_index(name=settings.pinecone_index_name)
-            while settings.pinecone_index_name in [x["name"] for x in pc.list_indexes()]:
-                time.sleep(1)
-
-    if settings.pinecone_index_name not in [x["name"] for x in pc.list_indexes()]:
+            raise RuntimeError(
+                f"Pinecone index '{settings.pinecone_index_name}' has dimension "
+                f"{current_dimension}, but the configured embedding model requires "
+                f"{desired_dimension}. Delete or recreate the index with the required dimension."
+            )
+    else:
         pc.create_index(
             name=settings.pinecone_index_name,
             dimension=desired_dimension,
