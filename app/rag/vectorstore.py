@@ -25,11 +25,26 @@ def get_embedding_dimension(model_name: str | None = None) -> int:
 
 
 
+class _FastEmbedAdapter:
+    def __init__(self, model_name: str):
+        from fastembed import TextEmbedding
+
+        self._model = TextEmbedding(model_name=model_name)
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        return [vec.tolist() for vec in self._model.embed(texts)]
+
+    def embed_query(self, text: str) -> list[float]:
+        return next(iter(self._model.embed([text]))).tolist()
+
+
 def get_embeddings():
     global _embeddings
     if _embeddings is None:
         provider = settings.embedding_provider.strip().lower()
-        if provider == "hf_api":
+        if provider == "fastembed":
+            _embeddings = _FastEmbedAdapter(model_name=settings.embedding_model)
+        elif provider == "hf_api":
             if not settings.huggingfacehub_api_token:
                 raise RuntimeError("HUGGINGFACEHUB_API_TOKEN is missing for EMBEDDING_PROVIDER=hf_api")
             from langchain_huggingface import HuggingFaceEndpointEmbeddings
@@ -49,7 +64,7 @@ def get_embeddings():
             )
         else:
             raise ValueError(
-                f"Unsupported EMBEDDING_PROVIDER '{settings.embedding_provider}'. Use 'local' or 'hf_api'."
+                f"Unsupported EMBEDDING_PROVIDER '{settings.embedding_provider}'. Use 'local', 'fastembed', or 'hf_api'."
             )
     return _embeddings
 

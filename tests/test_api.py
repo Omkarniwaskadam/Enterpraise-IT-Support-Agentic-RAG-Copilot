@@ -42,6 +42,30 @@ def test_embedding_provider_toggle_requires_hf_token(monkeypatch):
         vectorstore.get_embeddings()
 
 
+def test_fastembed_adapter_interface(monkeypatch):
+    import sys
+    import types
+    import numpy as np
+    from app.rag import vectorstore
+
+    class DummyModel:
+        def __init__(self, model_name):
+            self.model_name = model_name
+
+        def embed(self, texts):
+            for _ in texts:
+                yield np.zeros(384, dtype=np.float32)
+
+    fake_mod = types.SimpleNamespace(TextEmbedding=DummyModel)
+    monkeypatch.setitem(sys.modules, "fastembed", fake_mod)
+    monkeypatch.setattr(vectorstore, "_embeddings", None)
+    monkeypatch.setattr(vectorstore.settings, "embedding_provider", "fastembed")
+
+    emb = vectorstore.get_embeddings()
+    assert len(emb.embed_query("test")) == 384
+    assert len(emb.embed_documents(["a", "b"])) == 2
+
+
 def test_kb_lists_sample_documents():
     res = client.get("/api/kb")
     assert res.status_code == 200
