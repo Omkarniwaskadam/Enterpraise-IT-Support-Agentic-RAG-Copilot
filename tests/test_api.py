@@ -31,6 +31,17 @@ def test_primary_llm_provider_toggle(monkeypatch):
     assert workflow.primary_llm() == "OLLAMA_SENTINEL"
 
 
+def test_embedding_provider_toggle_requires_hf_token(monkeypatch):
+    import pytest
+    from app.rag import vectorstore
+
+    monkeypatch.setattr(vectorstore, "_embeddings", None)
+    monkeypatch.setattr(vectorstore.settings, "embedding_provider", "hf_api")
+    monkeypatch.setattr(vectorstore.settings, "huggingfacehub_api_token", "")
+    with pytest.raises(RuntimeError, match="HUGGINGFACEHUB_API_TOKEN"):
+        vectorstore.get_embeddings()
+
+
 def test_kb_lists_sample_documents():
     res = client.get("/api/kb")
     assert res.status_code == 200

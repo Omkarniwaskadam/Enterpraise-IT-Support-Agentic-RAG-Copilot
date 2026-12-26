@@ -1,6 +1,5 @@
 import time
 from pinecone import Pinecone , ServerlessSpec
-from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_pinecone import PineconeVectorStore
 from app.core.config import get_settings
 
@@ -29,11 +28,29 @@ def get_embedding_dimension(model_name: str | None = None) -> int:
 def get_embeddings():
     global _embeddings
     if _embeddings is None:
-        _embeddings = HuggingFaceEmbeddings(
-            model_name=settings.embedding_model,
-            model_kwargs={"device": "cpu"},
-            encode_kwargs={"normalize_embeddings": True},
-        )
+        provider = settings.embedding_provider.strip().lower()
+        if provider == "hf_api":
+            if not settings.huggingfacehub_api_token:
+                raise RuntimeError("HUGGINGFACEHUB_API_TOKEN is missing for EMBEDDING_PROVIDER=hf_api")
+            from langchain_huggingface import HuggingFaceEndpointEmbeddings
+
+            _embeddings = HuggingFaceEndpointEmbeddings(
+                model=settings.embedding_model,
+                task="feature-extraction",
+                huggingfacehub_api_token=settings.huggingfacehub_api_token,
+            )
+        elif provider == "local":
+            from langchain_huggingface import HuggingFaceEmbeddings
+
+            _embeddings = HuggingFaceEmbeddings(
+                model_name=settings.embedding_model,
+                model_kwargs={"device": "cpu"},
+                encode_kwargs={"normalize_embeddings": True},
+            )
+        else:
+            raise ValueError(
+                f"Unsupported EMBEDDING_PROVIDER '{settings.embedding_provider}'. Use 'local' or 'hf_api'."
+            )
     return _embeddings
 
 
